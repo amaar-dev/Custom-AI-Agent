@@ -1,0 +1,194 @@
+"use client";
+
+import * as React from "react";
+import * as TooltipPrimitive from "@radix-ui/react-tooltip";
+import { cn } from "@/lib/utils";
+import { INPUT_PLACEHOLDER } from "@/lib/constants";
+
+/* -------------------------------------------------------------------------- */
+/* Radix Tooltip primitives                                                   */
+/* -------------------------------------------------------------------------- */
+
+const TooltipProvider = TooltipPrimitive.Provider;
+const Tooltip = TooltipPrimitive.Root;
+const TooltipTrigger = TooltipPrimitive.Trigger;
+
+const TooltipContent = React.forwardRef<
+  React.ElementRef<typeof TooltipPrimitive.Content>,
+  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content> & {
+    showArrow?: boolean;
+  }
+>(({ className, sideOffset = 4, showArrow = false, ...props }, ref) => (
+  <TooltipPrimitive.Portal>
+    <TooltipPrimitive.Content
+      ref={ref}
+      sideOffset={sideOffset}
+      className={cn(
+        "relative z-50 max-w-[280px] rounded-md bg-popover text-popover-foreground px-1.5 py-1 text-xs animate-in fade-in-0 zoom-in-95",
+        className,
+      )}
+      {...props}
+    >
+      {props.children}
+      {showArrow && (
+        <TooltipPrimitive.Arrow className="-my-px fill-popover" />
+      )}
+    </TooltipPrimitive.Content>
+  </TooltipPrimitive.Portal>
+));
+TooltipContent.displayName = TooltipPrimitive.Content.displayName;
+
+/* -------------------------------------------------------------------------- */
+/* Icons                                                                      */
+/* -------------------------------------------------------------------------- */
+
+const SendIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
+    <path
+      d="M12 5.25L12 18.75"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M18.75 12L12 5.25L5.25 12"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/* -------------------------------------------------------------------------- */
+/* ChatInput                                                                  */
+/* -------------------------------------------------------------------------- */
+
+interface ChatInputProps {
+  /** Current input value (controlled by the parent via `useChatState`). */
+  value: string;
+  /** Called with the next value whenever the textarea changes. */
+  onChange: (value: string) => void;
+  /** Called when the user submits (Enter without Shift, or the send button). */
+  onSubmit: () => void;
+  /** Whether the input is disabled (e.g. while a response is streaming). */
+  disabled: boolean;
+}
+
+/**
+ * ChatInput — the message input, based on the PromptBox design.
+ *
+ * This is a fully controlled component: it owns NO chat state. Value and
+ * handlers come from the parent (`Chat.tsx` via `useChatState`), preserving the
+ * existing Vercel AI SDK `useChat` + OpenRouter streaming flow unchanged.
+ *
+ * Kept from PromptBox: auto-resizing textarea, styling, send button, tooltip.
+ * Removed for now (image upload, image preview dialog, microphone, tool
+ * picker) — the layout is structured with marked slots so they can be added
+ * back later without a rewrite.
+ */
+export default function ChatInput({
+  value,
+  onChange,
+  onSubmit,
+  disabled,
+}: ChatInputProps) {
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+
+  // Auto-resize the textarea to fit its content (capped at 200px).
+  React.useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    const newHeight = Math.min(textarea.scrollHeight, 200);
+    textarea.style.height = `${newHeight}px`;
+  }, [value]);
+
+  const hasValue = value.trim().length > 0;
+
+  function handleSubmit() {
+    if (disabled || !hasValue) return;
+    onSubmit();
+  }
+
+  // Enter submits; Shift+Enter inserts a newline.
+  function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  }
+
+  return (
+    <div className="w-full max-w-3xl mx-auto p-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSubmit();
+        }}
+        className={cn(
+          "flex flex-col rounded-[28px] p-2 shadow-sm transition-colors bg-white border dark:bg-[#303030] dark:border-transparent cursor-text",
+        )}
+      >
+        {/*
+          Placeholder slot: image preview goes here when image upload is
+          re-added (Dialog + preview thumbnail).
+        */}
+
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+          placeholder={INPUT_PLACEHOLDER}
+          className="custom-scrollbar w-full resize-none border-0 bg-transparent p-3 text-foreground dark:text-white placeholder:text-muted-foreground dark:placeholder:text-gray-300 focus:ring-0 focus-visible:outline-none min-h-12"
+        />
+
+        <div className="mt-0.5 p-1 pt-0">
+          <TooltipProvider delayDuration={100}>
+            <div className="flex items-center gap-2">
+              {/*
+                Placeholder slot (left): attach-image (Plus) button and the
+                tool picker (Popover) go here when re-added.
+              */}
+
+              {/* Right-aligned actions */}
+              <div className="ml-auto flex items-center gap-2">
+                {/*
+                  Placeholder slot: microphone / voice button goes here when
+                  re-added.
+                */}
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="submit"
+                      disabled={disabled || !hasValue}
+                      className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/80 disabled:bg-black/40 dark:disabled:bg-[#515151]"
+                    >
+                      <SendIcon className="h-6 w-6 text-bold" />
+                      <span className="sr-only">Send message</span>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" showArrow={true}>
+                    <p>Send</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
+          </TooltipProvider>
+        </div>
+      </form>
+    </div>
+  );
+}
