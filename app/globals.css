@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Syntax highlighting theme for fenced code blocks (highlight.js, light). */
+@import "highlight.js/styles/github.css";
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -56,4 +59,126 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* ------------------------------------------------------------------ */
+/* Markdown rendering for assistant messages                          */
+/* ------------------------------------------------------------------ */
+.markdown-body {
+  font-size: 0.925rem;
+  line-height: 1.65;
+  word-break: break-word;
+}
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+.markdown-body > :last-child {
+  margin-bottom: 0;
+}
+.markdown-body p {
+  margin: 0.5rem 0;
+}
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4 {
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1rem 0 0.5rem;
+}
+.markdown-body h1 {
+  font-size: 1.4em;
+}
+.markdown-body h2 {
+  font-size: 1.25em;
+}
+.markdown-body h3 {
+  font-size: 1.1em;
+}
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+.markdown-body ul {
+  list-style: disc;
+}
+.markdown-body ol {
+  list-style: decimal;
+}
+.markdown-body li {
+  margin: 0.25rem 0;
+}
+.markdown-body a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+.markdown-body blockquote {
+  margin: 0.5rem 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid rgb(0 0 0 / 0.15);
+  color: var(--muted-foreground);
+}
+/* Inline code */
+.markdown-body :not(pre) > code {
+  background: rgb(0 0 0 / 0.06);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.85em;
+}
+/* Fenced code blocks */
+.markdown-body pre {
+  margin: 0.75rem 0;
+  border-radius: 0.75rem;
+  overflow-x: auto;
+}
+.markdown-body pre code.hljs {
+  display: block;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.85em;
+  line-height: 1.5;
+}
+.markdown-body table {
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  display: block;
+  overflow-x: auto;
+}
+.markdown-body th,
+.markdown-body td {
+  border: 1px solid rgb(0 0 0 / 0.15);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+}
+.markdown-body hr {
+  border: none;
+  border-top: 1px solid rgb(0 0 0 / 0.15);
+  margin: 1rem 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .markdown-body a {
+    color: #60a5fa;
+  }
+  .markdown-body blockquote {
+    border-left-color: rgb(255 255 255 / 0.2);
+  }
+  .markdown-body :not(pre) > code {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .markdown-body th,
+  .markdown-body td {
+    border-color: rgb(255 255 255 / 0.15);
+  }
+  .markdown-body hr {
+    border-top-color: rgb(255 255 255 / 0.15);
+  }
+  /* Dark background for code blocks (pairs with github-dark tokens). */
+  .markdown-body pre code.hljs {
+    background: #0d1117;
+    color: #c9d1d9;
+  }
 }

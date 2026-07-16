@@ -12,11 +12,23 @@ import type { ChatRequestBody } from "@/types/chat";
 // cannot be imported from `lib/constants`.
 export const maxDuration = 30;
 
+/**
+ * Resolve the model to use. Accepts any non-empty free model id (the selector
+ * only offers `:free` models fetched from OpenRouter); falls back to the
+ * default when the value is missing or malformed.
+ */
+function resolveModel(model: string | undefined): string {
+  if (typeof model === "string" && /^[\w.-]+\/[\w.:-]+$/.test(model)) {
+    return model;
+  }
+  return DEFAULT_MODEL;
+}
+
 export async function POST(req: Request) {
-  const { messages }: ChatRequestBody = await req.json();
+  const { messages, model }: ChatRequestBody = await req.json();
 
   const result = streamText({
-    model: openrouter(DEFAULT_MODEL),
+    model: openrouter(resolveModel(model)),
     system: SYSTEM_PROMPT,
     messages: await convertToModelMessages(messages),
   });

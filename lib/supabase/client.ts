@@ -1,14 +1,11 @@
-/**
- * Supabase browser client (placeholder).
- *
- * TODO: When Supabase is added, this file will create and export the
- * browser-side Supabase client used by Client Components (e.g. via
- * `createBrowserClient` from `@supabase/ssr`). It will read the public
- * URL and anon key from `NEXT_PUBLIC_SUPABASE_URL` /
- * `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
- *
- * Do NOT install or configure Supabase yet — this is a structural placeholder
- * so future chat-history persistence has a home.
- */
+import { createBrowserClient } from "@supabase/ssr";
 
-export {};
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+/**
+ * Supabase browser client, used by Client Components / hooks (e.g.
+ * `useConversations`) to persist and load chat data. Single-user app, no auth.
+ */
+export const createClient = () =>
+  createBrowserClient(supabaseUrl!, supabaseKey!);

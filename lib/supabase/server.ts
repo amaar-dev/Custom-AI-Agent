@@ -1,13 +1,37 @@
-/**
- * Supabase server client (placeholder).
- *
- * TODO: When Supabase is added, this file will create and export the
- * server-side Supabase client used by Server Components, Route Handlers and
- * Server Actions (e.g. via `createServerClient` from `@supabase/ssr` with
- * cookie handling). It will be used by the API route / queries to persist and
- * load conversations.
- *
- * Do NOT install or configure Supabase yet — this is a structural placeholder.
- */
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { cookies } from "next/headers";
 
-export {};
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+interface CookieToSet {
+  name: string;
+  value: string;
+  options?: CookieOptions;
+}
+
+/**
+ * Supabase server client for Server Components / Route Handlers. Provided for
+ * completeness; the chat app persists from the browser client. No auth is used
+ * in this single-user app, so cookie session handling is a no-op-friendly
+ * pass-through.
+ */
+export const createClient = (
+  cookieStore: Awaited<ReturnType<typeof cookies>>,
+) =>
+  createServerClient(supabaseUrl!, supabaseKey!, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(cookiesToSet: CookieToSet[]) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options),
+          );
+        } catch {
+          // Called from a Server Component; safe to ignore without auth.
+        }
+      },
+    },
+  });

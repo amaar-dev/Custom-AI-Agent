@@ -1,17 +1,15 @@
-import Chat from "@/components/chat/Chat";
-import ChatHeader from "@/components/chat/ChatHeader";
-import Sidebar from "@/components/chat/Sidebar";
+import ChatLayout from "@/components/chat/ChatLayout";
+import { ConversationsProvider } from "@/components/chat/ConversationsProvider";
 
 /**
  * Home page — composition only, no business logic.
- * Lays out the (placeholder) sidebar, the header, and the chat container.
+ * Wraps the layout in the shared conversations provider so the sidebar and
+ * chat share the same local conversation state.
  */
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center">
-      <Sidebar />
-      <ChatHeader />
-      <Chat />
-    </main>
+    <ConversationsProvider>
+      <ChatLayout />
+    </ConversationsProvider>
   );
 }

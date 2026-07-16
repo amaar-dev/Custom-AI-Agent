@@ -4,6 +4,7 @@ import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "@/lib/utils";
 import { INPUT_PLACEHOLDER } from "@/lib/constants";
+import ModelSelector from "./ModelSelector";
 
 /* -------------------------------------------------------------------------- */
 /* Radix Tooltip primitives                                                   */
@@ -81,6 +82,10 @@ interface ChatInputProps {
   onSubmit: () => void;
   /** Whether the input is disabled (e.g. while a response is streaming). */
   disabled: boolean;
+  /** Currently selected model id (rendered in the bottom-left action row). */
+  model: string;
+  /** Called when the user selects a different model. */
+  onModelChange: (modelId: string) => void;
 }
 
 /**
@@ -91,6 +96,7 @@ interface ChatInputProps {
  * existing Vercel AI SDK `useChat` + OpenRouter streaming flow unchanged.
  *
  * Kept from PromptBox: auto-resizing textarea, styling, send button, tooltip.
+ * The model selector lives in the bottom-left action row (left of Send).
  * Removed for now (image upload, image preview dialog, microphone, tool
  * picker) — the layout is structured with marked slots so they can be added
  * back later without a rewrite.
@@ -100,6 +106,8 @@ export default function ChatInput({
   onChange,
   onSubmit,
   disabled,
+  model,
+  onModelChange,
 }: ChatInputProps) {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
@@ -128,7 +136,8 @@ export default function ChatInput({
   }
 
   return (
-    <div className="w-full max-w-3xl mx-auto p-4">
+    <div className="sticky bottom-0 z-10 w-full bg-gradient-to-t from-background via-background to-transparent pb-4 pt-2">
+      <div className="w-full max-w-3xl mx-auto px-4">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -157,6 +166,13 @@ export default function ChatInput({
         <div className="mt-0.5 p-1 pt-0">
           <TooltipProvider delayDuration={100}>
             <div className="flex items-center gap-2">
+              {/* Bottom-left action row: model selector (left of Send). */}
+              <ModelSelector
+                value={model}
+                onChange={onModelChange}
+                disabled={disabled}
+              />
+
               {/*
                 Placeholder slot (left): attach-image (Plus) button and the
                 tool picker (Popover) go here when re-added.
@@ -189,6 +205,7 @@ export default function ChatInput({
           </TooltipProvider>
         </div>
       </form>
+      </div>
     </div>
   );
 }

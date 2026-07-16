@@ -6,11 +6,28 @@
  * truth to read from.
  */
 
+import type { ModelOption } from "@/types/chat";
+
 /** The endpoint the chat client talks to. */
 export const CHAT_API_ROUTE = "/api/chat";
 
-/** Default model used by the API route. */
-export const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+/**
+ * Hardcoded list of free OpenRouter models available in the model selector.
+ * Add/remove entries here to change the options everywhere.
+ */
+export const MODELS: ModelOption[] = [
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron" },
+  { id: "deepseek/deepseek-r1:free", name: "DeepSeek R1" },
+  { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B" },
+  { id: "qwen/qwen3-235b-a22b:free", name: "Qwen 3" },
+  { id: "mistralai/mistral-small-3.2-24b-instruct:free", name: "Mistral Small" },
+];
+
+/**
+ * Default model used by the client and the API route (the first model in the
+ * list). Preserves the previous default (Nemotron).
+ */
+export const DEFAULT_MODEL = MODELS[0].id;
 
 /** System prompt sent with every chat request. */
 export const SYSTEM_PROMPT = "You are a helpful assistant.";
@@ -27,3 +44,9 @@ export const INPUT_PLACEHOLDER = "Message...";
 
 /** Empty-state copy shown before any messages exist. */
 export const EMPTY_STATE_TEXT = "Send a message to start the conversation.";
+
+/** Max length (approx) for auto-generated conversation titles. */
+export const TITLE_MAX_LENGTH = 40;
+
+/** Fallback label for a conversation that has no title yet. */
+export const UNTITLED_CONVERSATION = "New Chat";
