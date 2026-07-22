@@ -5,24 +5,22 @@ import {
   useConversations,
   type UseConversationsReturn,
 } from "@/hooks/useConversations";
+import { useAuth } from "@/lib/auth";
 
 const ConversationsContext = createContext<UseConversationsReturn | null>(null);
 
-/**
- * ConversationsProvider — shares the local conversation store (from
- * `useConversations`) between the Sidebar and the Chat, which are siblings in
- * the layout. Keeping the state in one provider is what lets switching
- * conversations never lose messages during the session.
- *
- * Swap point for Supabase: only `useConversations` needs to change; this
- * provider and every consumer stay the same.
- */
 export function ConversationsProvider({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const value = useConversations();
+  const { user, loading } = useAuth();
+  const value = useConversations({
+    userId: user?.id,
+    // Wait for session resolution so we never mint a draft UUID under
+    // userId=undefined, then mint a second one once auth resolves.
+    authReady: !loading,
+  });
   return (
     <ConversationsContext.Provider value={value}>
       {children}
@@ -30,7 +28,6 @@ export function ConversationsProvider({
   );
 }
 
-/** Access the shared conversations store. Must be used inside the provider. */
 export function useConversationsContext(): UseConversationsReturn {
   const ctx = useContext(ConversationsContext);
   if (!ctx) {

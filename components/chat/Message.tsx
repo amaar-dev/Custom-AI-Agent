@@ -7,8 +7,9 @@ import MarkdownContent from "./MarkdownContent";
 
 interface MessageProps {
   message: MessageModel;
-  /** Resend a user message's content through the send pipeline. */
   onResend: (content: string) => void;
+  retry?: () => void;
+  hasError?: boolean;
 }
 
 const CopyIcon = (props: React.SVGProps<SVGSVGElement>) => (
@@ -61,12 +62,18 @@ const ResendIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-/**
- * Renders a single chat message: the bubble, a timestamp beneath it (from the
- * stored `createdAt`), and — for assistant messages — a copy button.
- */
-export default function Message({ message, onResend }: MessageProps) {
+export default function Message({
+  message,
+  onResend,
+  retry,
+  hasError,
+}: MessageProps) {
   const isUser = message.role === "user";
+  const isLastAssistant =
+    !isUser &&
+    hasError &&
+    retry &&
+    message.id !== "thinking";
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -87,9 +94,14 @@ export default function Message({ message, onResend }: MessageProps) {
           isUser
             ? "whitespace-pre-wrap bg-blue-600 text-white"
             : "bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100",
+          isLastAssistant && "border border-red-200 dark:border-red-800",
         )}
       >
-        {isUser ? message.content : <MarkdownContent content={message.content} />}
+        {isUser ? (
+          message.content
+        ) : (
+          <MarkdownContent content={message.content} />
+        )}
       </div>
 
       <div
@@ -101,21 +113,34 @@ export default function Message({ message, onResend }: MessageProps) {
         <span>{formatTime(message.createdAt)}</span>
 
         {!isUser && (
-          <button
-            type="button"
-            onClick={handleCopy}
-            aria-label="Copy message"
-            className="flex items-center gap-1 rounded p-1 transition-colors hover:bg-accent dark:hover:bg-[#303030]"
-          >
-            {copied ? (
-              <>
-                <CheckIcon className="h-3.5 w-3.5" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <CopyIcon className="h-3.5 w-3.5" />
+          <>
+            {isLastAssistant && (
+              <button
+                type="button"
+                onClick={retry}
+                aria-label="Retry"
+                className="flex items-center gap-1 rounded p-1 transition-colors hover:bg-accent dark:hover:bg-[#303030] text-red-600 dark:text-red-400"
+              >
+                <ResendIcon className="h-3.5 w-3.5" />
+                <span>Retry</span>
+              </button>
             )}
-          </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label="Copy message"
+              className="flex items-center gap-1 rounded p-1 transition-colors hover:bg-accent dark:hover:bg-[#303030]"
+            >
+              {copied ? (
+                <>
+                  <CheckIcon className="h-3.5 w-3.5" />
+                  <span>Copied</span>
+                </>
+              ) : (
+                <CopyIcon className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </>
         )}
 
         {isUser && (

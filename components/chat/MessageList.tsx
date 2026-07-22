@@ -7,17 +7,19 @@ import Message from "./Message";
 
 interface MessageListProps {
   messages: MessageModel[];
-  /** Resend a user message's content through the send pipeline. */
   onResend: (content: string) => void;
+  showThinking?: boolean;
+  retry?: () => void;
+  hasError?: boolean;
 }
 
-/**
- * Renders the list of messages (domain shape, which carries the `createdAt`
- * timestamps). The parent `Chat` container is the scroll area now; this keeps
- * generous bottom padding so the last message is never hidden behind the
- * floating (sticky) chat input.
- */
-export default function MessageList({ messages, onResend }: MessageListProps) {
+export default function MessageList({
+  messages,
+  onResend,
+  showThinking,
+  retry,
+  hasError,
+}: MessageListProps) {
   const scrollRef = useAutoScroll<HTMLDivElement>([messages]);
 
   return (
@@ -25,14 +27,29 @@ export default function MessageList({ messages, onResend }: MessageListProps) {
       ref={scrollRef}
       className="flex-1 w-full max-w-3xl mx-auto px-4 pt-6 pb-40 space-y-4"
     >
-      {messages.length === 0 ? (
+      {messages.length === 0 && !showThinking ? (
         <p className="text-center text-zinc-500 dark:text-zinc-400">
           {EMPTY_STATE_TEXT}
         </p>
       ) : (
         messages.map((message) => (
-          <Message key={message.id} message={message} onResend={onResend} />
+          <Message
+            key={message.id}
+            message={message}
+            onResend={onResend}
+            retry={retry}
+            hasError={hasError}
+          />
         ))
+      )}
+      {showThinking && (
+        <div className="flex flex-col items-start">
+          <div className="max-w-[80%] rounded-2xl px-4 py-2 bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
+            <span className="text-xs text-zinc-500 dark:text-zinc-400 animate-pulse">
+              Thinking...
+            </span>
+          </div>
+        </div>
       )}
     </div>
   );

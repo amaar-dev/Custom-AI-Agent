@@ -50,3 +50,9 @@ export const TITLE_MAX_LENGTH = 40;
 
 /** Fallback label for a conversation that has no title yet. */
 export const UNTITLED_CONVERSATION = "New Chat";
+
+/** Max number of past messages to inject as semantic memory context. */
+export const MEMORY_TOP_K = 6;
+
+/** Minimum cosine similarity for a message to be considered relevant. */
+export const MEMORY_MIN_SCORE = 0.25;

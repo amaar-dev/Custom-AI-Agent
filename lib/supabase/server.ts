@@ -10,16 +10,8 @@ interface CookieToSet {
   options?: CookieOptions;
 }
 
-/**
- * Supabase server client for Server Components / Route Handlers. Provided for
- * completeness; the chat app persists from the browser client. No auth is used
- * in this single-user app, so cookie session handling is a no-op-friendly
- * pass-through.
- */
-export const createClient = (
-  cookieStore: Awaited<ReturnType<typeof cookies>>,
-) =>
-  createServerClient(supabaseUrl!, supabaseKey!, {
+export function createClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
+  return createServerClient(supabaseUrl!, supabaseKey!, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -30,8 +22,9 @@ export const createClient = (
             cookieStore.set(name, value, options),
           );
         } catch {
-          // Called from a Server Component; safe to ignore without auth.
+          // Called from a Server Component or Route Handler; safe to ignore.
         }
       },
     },
   });
+}

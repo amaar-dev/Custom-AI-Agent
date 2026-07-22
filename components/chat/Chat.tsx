@@ -5,6 +5,7 @@ import { useChatState } from "@/hooks/useChatState";
 import { useConversationsContext } from "./ConversationsProvider";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
+import { DEFAULT_MODEL } from "@/lib/constants";
 
 const ChevronDownIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -22,28 +23,46 @@ const ChevronDownIcon = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-/**
- * Chat — the main chat container.
- *
- * Reads the active conversation from the shared conversation store and bridges
- * it to the AI SDK streaming engine (`useChatState`). Model selection is
- * per-conversation: it reads/writes `currentConversation.model`.
- *
- * This is the scroll container for the conversation; it also owns the "scroll
- * to bottom" affordance shown when the user has scrolled up away from the
- * latest replies.
- */
+const RefreshIcon = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+    <path d="M21 3v5h-5" />
+  </svg>
+);
+
 export default function Chat() {
   const {
     currentConversation,
+    currentConversationId,
     setConversationMessages,
     setConversationModel,
   } = useConversationsContext();
 
-  const { input, setInput, isBusy, submit, resend } = useChatState({
-    conversationId: currentConversation.id,
-    conversationMessages: currentConversation.messages,
-    model: currentConversation.model,
+  const activeModel = currentConversation?.model ?? DEFAULT_MODEL;
+
+  const {
+    input,
+    setInput,
+    isBusy,
+    submit,
+    resend,
+    hasError,
+    showThinking,
+    retry,
+  } = useChatState({
+    conversationId: currentConversation?.id ?? "",
+    conversationMessages: currentConversation?.messages ?? [],
+    model: activeModel,
     onMessagesChange: setConversationMessages,
   });
 
@@ -54,7 +73,6 @@ export default function Chat() {
     const el = scrollRef.current;
     if (!el) return;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    // Show the button once we're more than ~120px above the bottom.
     setShowScrollBottom(distance > 120);
   }, []);
 
@@ -65,13 +83,31 @@ export default function Chat() {
     });
   }, []);
 
-  // Switch conversations: jump to the latest reply and hide the FAB. Setting
-  // state here is intentional and scoped to a conversation change (not mount).
   useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowScrollBottom(false);
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-  }, [currentConversation.id]);
+  }, [currentConversation?.id]);
+
+  if (!currentConversation) {
+    return (
+      <div className="relative flex flex-1 flex-col w-full overflow-y-auto">
+        <div className="flex flex-1 items-center justify-center text-sm text-zinc-500 dark:text-zinc-400">
+          Select a conversation or start a new chat.
+        </div>
+        <ChatInput
+          value={input}
+          onChange={setInput}
+          onSubmit={submit}
+          disabled={isBusy}
+          model={activeModel}
+          onModelChange={(model) =>
+            setConversationModel(currentConversationId ?? "", model)
+          }
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -79,7 +115,28 @@ export default function Chat() {
       onScroll={handleScroll}
       className="relative flex flex-1 flex-col w-full overflow-y-auto"
     >
-      <MessageList messages={currentConversation.messages} onResend={resend} />
+      <MessageList
+        messages={currentConversation.messages}
+        onResend={resend}
+        showThinking={showThinking}
+        retry={retry}
+        hasError={hasError}
+      />
+      {hasError && (
+        <div className="w-full max-w-3xl mx-auto px-4 pb-2">
+          <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200">
+            <span>Something went wrong while generating a response.</span>
+            <button
+              type="button"
+              onClick={retry}
+              className="ml-auto flex items-center gap-1 rounded-md bg-red-100 px-2 py-1 font-medium transition-colors hover:bg-red-200 dark:bg-red-900 dark:hover:bg-red-800"
+            >
+              <RefreshIcon className="h-3.5 w-3.5" />
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
       <ChatInput
         value={input}
         onChange={setInput}
