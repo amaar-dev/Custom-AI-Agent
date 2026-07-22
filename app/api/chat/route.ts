@@ -4,12 +4,18 @@ import {
   streamText,
   toUIMessageStream,
 } from "ai";
+import { cookies } from "next/headers";
 import { openrouter } from "@/lib/openrouter";
 import { DEFAULT_MODEL, SYSTEM_PROMPT } from "@/lib/constants";
 import { jsonError } from "@/lib/errors";
 import { chatRequestBodySchema } from "@/lib/validation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { memory, isRecallQuery } from "@/lib/memory";
+import {
+  recall,
+  isRecallQuery,
+  formatRecallContext,
+} from "@/lib/recall";
+import { createClient as createServerSupabase } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
 
@@ -18,17 +24,6 @@ function resolveModel(model: string | undefined): string {
     return model;
   }
   return DEFAULT_MODEL;
-}
-
-function toSystemMemoryContext(results: Awaited<ReturnType<typeof memory.searchRelevant>>): string {
-  if (results.length === 0) return "";
-  const bullets = results
-    .map(
-      (r, i) =>
-        `[memory-${i + 1}] (${r.role}) ${r.content}`,
-    )
-    .join("\n");
-  return `\n\n[Semantic Memory — relevant prior messages in this conversation]\n${bullets}\n[end of memory context]`;
 }
 
 export async function POST(req: Request) {
@@ -52,8 +47,8 @@ export async function POST(req: Request) {
         .find((m) => m.role === "user") ??
       messages[messages.length - 1];
 
-    let memoryContext = "";
-    if (conversationId && latestUserMessage) {
+    let recallContext = "";
+    if (latestUserMessage) {
       const text = latestUserMessage.parts
         .filter((p) => p.type === "text")
         .map((p) => p.text)
@@ -61,16 +56,30 @@ export async function POST(req: Request) {
 
       if (isRecallQuery(text)) {
         try {
-          const relevant = await memory.searchRelevant(conversationId, text, 6);
-          memoryContext = toSystemMemoryContext(relevant);
+          const cookieStore = await cookies();
+          const supabase = createServerSupabase(cookieStore);
+          const { data: authData } = await supabase.auth.getUser();
+          const userId = authData.user?.id;
+
+          if (userId) {
+            const snippets = await recall.search({
+              userId,
+              query: text,
+              excludeConversationId: conversationId,
+              limit: 4,
+              client: supabase,
+            });
+            recallContext = formatRecallContext(snippets);
+          }
         } catch (error) {
-          console.error("[API /api/chat] memory search failed", error);
+          // Recall is best-effort — never fail the chat turn.
+          console.error("[API /api/chat] recall search failed", error);
         }
       }
     }
 
-    const systemPrompt = memoryContext
-      ? `${SYSTEM_PROMPT}${memoryContext}`
+    const systemPrompt = recallContext
+      ? `${SYSTEM_PROMPT}${recallContext}`
       : SYSTEM_PROMPT;
 
     const result = streamText({

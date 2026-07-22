@@ -1,6 +1,9 @@
 import type { Message } from "@/types/message";
 import { embedMessages } from "./embeddings";
 
+// Re-export so existing imports of isRecallQuery from memory keep working.
+export { isRecallQuery } from "@/lib/recall";
+
 export interface MemorySearchResult {
   role: Message["role"];
   content: string;
@@ -10,13 +13,6 @@ export interface MemorySearchResult {
 
 const DEFAULT_TOP_K = 6;
 const MIN_SCORE = 0.25;
-
-const RECALL_TRIGGER = /\b(find|recall|remember|search|mention|mentioned|summarize|summarise|reference|look\s+for|what\s+did\s+(I|we)|tell\s+me\s+about|where\s+did\s+we|earlier\s+(you|we|I)|previous(ly)?|in\s+this\s+chat|in\s+this\s+conversation|did\s+I|did\s+we|bring\s+up|reiterate|go\s+back|revisit|again|about\s+that|repeat)\b/i;
-
-export function isRecallQuery(text: string): boolean {
-  if (!text.trim()) return false;
-  return RECALL_TRIGGER.test(text);
-}
 
 function dot(a: number[], b: number[]): number {
   let s = 0;

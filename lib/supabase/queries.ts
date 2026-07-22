@@ -576,3 +576,136 @@ export async function getEmbeddingsByConversation(
   });
 }
 
+export interface TextMessageHit {
+  id: string;
+  conversationId: string;
+  conversationTitle: string;
+  role: string;
+  content: string;
+  createdAt: number;
+}
+
+export type SupabaseLikeClient =
+  | ReturnType<typeof createClient>
+  | ReturnType<typeof import("@/lib/supabase/server").createClient>;
+
+/**
+ * Lightweight text search across a user's messages (ILIKE).
+ * Scoped by conversation ownership — no embeddings, no new tables.
+ */
+export async function searchMessagesByText(options: {
+  userId: string;
+  terms: string[];
+  excludeConversationId?: string;
+  limit?: number;
+  client?: SupabaseLikeClient;
+}): Promise<TextMessageHit[]> {
+  const {
+    userId,
+    terms,
+    excludeConversationId,
+    limit = 24,
+    client,
+  } = options;
+
+  if (!userId || terms.length === 0) return [];
+
+  const supabase = client ?? createClient();
+
+  let convQuery = supabase
+    .from("conversations")
+    .select("id, title")
+    .eq("user_id", userId);
+
+  if (excludeConversationId) {
+    convQuery = convQuery.neq("id", excludeConversationId);
+  }
+
+  const { data: convRows, error: convError } = await convQuery;
+  if (convError || !convRows || convRows.length === 0) {
+    if (convError) {
+      logDbError("searchMessagesByText.conversations", convError, { userId });
+    }
+    return [];
+  }
+
+  const titleById = new Map(
+    convRows.map((c) => [c.id as string, (c.title as string | null) ?? ""]),
+  );
+  const conversationIds = convRows.map((c) => c.id as string);
+
+  // Escape ILIKE wildcards in user terms.
+  const escaped = terms
+    .map((t) => t.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_"))
+    .filter(Boolean)
+    .slice(0, 6);
+
+  if (escaped.length === 0) return [];
+
+  const orFilter = escaped.map((t) => `content.ilike.%${t}%`).join(",");
+
+  const { data: msgRows, error: msgError } = await supabase
+    .from("messages")
+    .select("id, conversation_id, role, content, created_at")
+    .in("conversation_id", conversationIds)
+    .or(orFilter)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (msgError || !msgRows) {
+    if (msgError) {
+      logDbError("searchMessagesByText.messages", msgError, { userId, terms });
+    }
+    return [];
+  }
+
+  return msgRows.map((row) => ({
+    id: String(row.id),
+    conversationId: row.conversation_id as string,
+    conversationTitle: titleById.get(row.conversation_id as string) ?? "",
+    role: row.role as string,
+    content: row.content as string,
+    createdAt: toMs(row.created_at as string),
+  }));
+}
+
+/**
+ * Fetch messages for the given conversations (for pairing neighbors around hits).
+ */
+export async function getMessagesForConversations(
+  conversationIds: string[],
+  client?: SupabaseLikeClient,
+): Promise<
+  Array<{
+    id: string;
+    conversationId: string;
+    role: string;
+    content: string;
+    createdAt: number;
+  }>
+> {
+  if (conversationIds.length === 0) return [];
+
+  const supabase = client ?? createClient();
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id, conversation_id, role, content, created_at")
+    .in("conversation_id", conversationIds)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) {
+    if (error) {
+      logDbError("getMessagesForConversations", error, { conversationIds });
+    }
+    return [];
+  }
+
+  return data.map((row) => ({
+    id: String(row.id),
+    conversationId: row.conversation_id as string,
+    role: row.role as string,
+    content: row.content as string,
+    createdAt: toMs(row.created_at as string),
+  }));
+}
+
