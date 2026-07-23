@@ -5,12 +5,14 @@ import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { CHAT_API_ROUTE } from "@/lib/constants";
 import { getMessageText, messageToUI } from "@/lib/utils";
+import type { ToolId } from "@/lib/tools";
 import type { ChatMessage, Message } from "@/types/message";
 
 interface UseChatStateOptions {
   conversationId: string;
   conversationMessages: Message[];
   model: string;
+  enabledTools: ToolId[];
   onMessagesChange: (id: string, messages: Message[]) => void;
 }
 
@@ -33,6 +35,7 @@ export function useChatState({
   conversationId,
   conversationMessages,
   model,
+  enabledTools,
   onMessagesChange,
 }: UseChatStateOptions): UseChatStateReturn {
   const [input, setInput] = useState("");
@@ -191,7 +194,7 @@ export function useChatState({
     if (!text || streaming) return;
     streamOriginIdRef.current = conversationId;
     loadedIdRef.current = conversationId;
-    sendMessage({ text }, { body: { model, conversationId } });
+    sendMessage({ text }, { body: { model, conversationId, enabledTools } });
     setInput("");
   }
 
@@ -200,14 +203,14 @@ export function useChatState({
     if (!text || streaming) return;
     streamOriginIdRef.current = conversationId;
     loadedIdRef.current = conversationId;
-    sendMessage({ text }, { body: { model, conversationId } });
+    sendMessage({ text }, { body: { model, conversationId, enabledTools } });
   }
 
   function retry() {
     if (status === "error" && typeof regenerate === "function") {
       streamOriginIdRef.current = conversationId;
       loadedIdRef.current = conversationId;
-      regenerate();
+      regenerate({ body: { model, conversationId, enabledTools } });
     }
   }
 

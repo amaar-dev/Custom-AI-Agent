@@ -6,6 +6,7 @@ import { useConversationsContext } from "./ConversationsProvider";
 import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
 import { DEFAULT_MODEL } from "@/lib/constants";
+import { resolveEnabledTools } from "@/lib/tools";
 
 const ChevronDownIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -46,9 +47,14 @@ export default function Chat() {
     currentConversationId,
     setConversationMessages,
     setConversationModel,
+    globalToolSettings,
   } = useConversationsContext();
 
   const activeModel = currentConversation?.model ?? DEFAULT_MODEL;
+  const enabledTools = resolveEnabledTools({
+    globalSettings: globalToolSettings,
+    conversationOverride: currentConversation?.toolSettings,
+  });
 
   const {
     input,
@@ -63,6 +69,7 @@ export default function Chat() {
     conversationId: currentConversation?.id ?? "",
     conversationMessages: currentConversation?.messages ?? [],
     model: activeModel,
+    enabledTools,
     onMessagesChange: setConversationMessages,
   });
 

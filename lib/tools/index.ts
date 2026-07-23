@@ -1,13 +1,24 @@
 import { formatRecallContext, recall } from "@/lib/recall";
 import { runCalculator } from "./calculator";
 import { runDateTime } from "./datetime";
+import { TOOL_LABELS } from "./registry";
 import { selectTool } from "./router";
+import { isToolEnabled, DEFAULT_ENABLED_TOOL_IDS } from "./settings";
 import type { ToolContext, ToolId, ToolResult } from "./types";
-import { TOOL_LABELS } from "./types";
 
 export { selectTool } from "./router";
-export { TOOL_LABELS } from "./types";
+export { TOOL_DEFINITIONS, TOOL_LABELS, TOOL_REGISTRY } from "./registry";
+export {
+  DEFAULT_ENABLED_TOOL_IDS,
+  DEFAULT_GLOBAL_TOOL_SETTINGS,
+  hasSameEnabledToolSet,
+  normalizeToolSettings,
+  resolveEnabledTools,
+  resolveToolSettings,
+  validateRequestedEnabledTools,
+} from "./settings";
 export type { ToolId, ToolResult, ToolContext } from "./types";
+export type { ToolSettings } from "./settings";
 
 async function runRecall(ctx: ToolContext): Promise<string> {
   if (!ctx.userId) {
@@ -60,9 +71,10 @@ export async function runTool(
  */
 export async function maybeRunTool(
   ctx: ToolContext,
+  enabledTools: readonly ToolId[] = DEFAULT_ENABLED_TOOL_IDS,
 ): Promise<ToolResult | null> {
   const tool = selectTool(ctx.query);
-  if (!tool) return null;
+  if (!tool || !isToolEnabled(tool, enabledTools)) return null;
   return runTool(tool, ctx);
 }
 

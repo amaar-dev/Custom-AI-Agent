@@ -4,6 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Conversation } from "@/types/conversation";
 import type { Message } from "@/types/message";
 import { DEFAULT_MODEL } from "@/lib/constants";
+import {
+  DEFAULT_GLOBAL_TOOL_SETTINGS,
+  type ToolSettings,
+} from "@/lib/tools";
 import { deriveTitle, generateId } from "@/lib/utils";
 import {
   createConversation as dbCreateConversation,
@@ -38,6 +42,7 @@ interface UseConversationsReturn {
   conversations: Conversation[];
   currentConversationId: string | null;
   currentConversation: Conversation | null;
+  globalToolSettings: ToolSettings;
   newConversation: () => void;
   selectConversation: (id: string) => void;
   setConversationMessages: (id: string, messages: Message[]) => void;
@@ -65,6 +70,7 @@ export function useConversations({
 }: UseConversationsOptions = {}): UseConversationsReturn {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
+  const globalToolSettings = DEFAULT_GLOBAL_TOOL_SETTINGS;
 
   const saveTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map(),
@@ -675,6 +681,7 @@ export function useConversations({
     // Expose the real selected id — never silently swap to conversations[0].
     currentConversationId,
     currentConversation,
+    globalToolSettings,
     newConversation,
     selectConversation,
     setConversationMessages,

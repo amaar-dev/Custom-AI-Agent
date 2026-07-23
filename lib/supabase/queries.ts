@@ -9,6 +9,7 @@ export interface ConversationRow {
   created_at: string;
   updated_at: string;
   user_id?: string | null;
+  tool_settings?: Record<string, unknown> | null;
 }
 
 export interface MessageRow {
@@ -161,6 +162,23 @@ export function isNotFoundError(error: unknown): boolean {
  * Load all conversations (newest first) with their messages, mapped to domain
  * types. Returns `[]` on any error so the app can start empty.
  */
+function normalizeToolSettings(
+  value: Record<string, unknown> | null | undefined,
+): Conversation["toolSettings"] | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+
+  const normalized: Record<string, boolean> = {};
+  for (const [key, enabled] of Object.entries(value)) {
+    if (typeof enabled === "boolean") {
+      normalized[key] = enabled;
+    }
+  }
+
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+}
+
 export async function getConversations(
   userId?: string,
 ): Promise<Conversation[]> {
@@ -172,7 +190,7 @@ export async function getConversations(
 
   const { data: convRows, error } = await supabase
     .from("conversations")
-    .select("id, title, model, created_at, updated_at, user_id")
+    .select("id, title, model, created_at, updated_at, user_id, tool_settings")
     .eq("user_id", userId)
     .order("updated_at", { ascending: false });
 
@@ -214,6 +232,7 @@ export async function getConversations(
     createdAt: toMs(c.created_at),
     updatedAt: toMs(c.updated_at),
     messages: byConversation.get(c.id) ?? [],
+    toolSettings: normalizeToolSettings(c.tool_settings),
   }));
 }
 
@@ -224,7 +243,7 @@ export async function getConversations(
  * Supabase `{ data, error, status, statusText }` and does not resolve.
  */
 export async function createConversation(
-  conversation: Pick<Conversation, "id" | "title" | "model" | "createdAt" | "updatedAt">,
+  conversation: Pick<Conversation, "id" | "title" | "model" | "createdAt" | "updatedAt" | "toolSettings">,
   userId?: string,
 ): Promise<{ id: string }> {
   const supabase = createClient();
@@ -242,6 +261,7 @@ export async function createConversation(
     model,
     created_at: toIso(createdAt),
     updated_at: toIso(updatedAt),
+    ...(conversation.toolSettings ? { tool_settings: conversation.toolSettings } : {}),
     ...(effectiveUserId ? { user_id: effectiveUserId } : {}),
   };
 
@@ -332,7 +352,7 @@ export async function createConversation(
 
 export async function updateConversation(
   id: string,
-  patch: { title?: string; model?: string; updatedAt?: number },
+  patch: { title?: string; model?: string; updatedAt?: number; toolSettings?: Conversation["toolSettings"] },
   userId?: string,
 ): Promise<void> {
   const supabase = createClient();
@@ -366,6 +386,7 @@ export async function updateConversation(
   if (patch.title !== undefined) update.title = patch.title;
   if (patch.model !== undefined) update.model = patch.model;
   if (patch.updatedAt !== undefined) update.updated_at = toIso(patch.updatedAt);
+  if (patch.toolSettings !== undefined) update.tool_settings = patch.toolSettings;
 
   if (Object.keys(update).length === 0) return;
 

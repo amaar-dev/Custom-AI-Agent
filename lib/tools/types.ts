@@ -1,6 +1,22 @@
 import type { SupabaseLikeClient } from "@/lib/supabase/queries";
 
-export type ToolId = "web_search" | "calculator" | "datetime" | "recall";
+export const TOOL_IDS = ["web_search", "calculator", "datetime", "recall"] as const;
+
+export type ToolId = (typeof TOOL_IDS)[number];
+
+export type ToolExecutionType = "local-preprocessor" | "provider-plugin";
+export type ToolAvailability = "available" | "unavailable";
+
+export interface ToolDefinition {
+  id: ToolId;
+  label: string;
+  description: string;
+  executionType: ToolExecutionType;
+  availability: ToolAvailability;
+  defaultEnabled: boolean;
+  category: string;
+  provider: "application" | "openrouter";
+}
 
 export interface ToolContext {
   query: string;
@@ -15,10 +31,3 @@ export interface ToolResult {
   /** Injected into the system prompt for the model. */
   context: string;
 }
-
-export const TOOL_LABELS: Record<ToolId, string> = {
-  web_search: "🌐 Searching Web...",
-  calculator: "🧮 Calculating...",
-  datetime: "🕒 Getting Date & Time...",
-  recall: "💬 Searching Conversations...",
-};

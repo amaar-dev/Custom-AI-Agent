@@ -1,4 +1,5 @@
 import type { ChatMessage } from "./message";
+import type { ToolId } from "@/lib/tools";
 
 /**
  * The status values reported by the AI SDK's `useChat` hook.
@@ -25,4 +26,5 @@ export interface ModelOption {
 export interface ChatRequestBody {
   messages: ChatMessage[];
   model?: string;
+  enabledTools?: ToolId[];
 }
