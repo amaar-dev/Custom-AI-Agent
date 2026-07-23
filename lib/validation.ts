@@ -1,18 +1,9 @@
 import { z } from "zod";
 
 export const chatRequestBodySchema = z.object({
-  messages: z.array(
-    z.object({
-      id: z.string().optional(),
-      role: z.enum(["user", "assistant", "system"]),
-      parts: z.array(
-        z.object({
-          type: z.literal("text"),
-          text: z.string(),
-        }),
-      ),
-    }),
-  ),
+  // The AI SDK owns the UIMessage schema. Its validator runs in the route
+  // after this request envelope is parsed.
+  messages: z.array(z.unknown()),
   model: z.string().optional(),
   conversationId: z.string().optional(),
 });

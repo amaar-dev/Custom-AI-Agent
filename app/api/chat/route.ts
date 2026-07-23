@@ -1,6 +1,7 @@
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
+  safeValidateUIMessages,
   streamText,
   toUIMessageStream,
 } from "ai";
@@ -10,11 +11,7 @@ import { DEFAULT_MODEL, SYSTEM_PROMPT } from "@/lib/constants";
 import { jsonError } from "@/lib/errors";
 import { chatRequestBodySchema } from "@/lib/validation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import {
-  recall,
-  isRecallQuery,
-  formatRecallContext,
-} from "@/lib/recall";
+import { maybeRunTool } from "@/lib/tools";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
 
 export const maxDuration = 30;
@@ -38,7 +35,18 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return jsonError(400, "Invalid request body", parsed.error.flatten());
     }
-    const { messages, model, conversationId } = parsed.data;
+    const { messages: rawMessages, model, conversationId } = parsed.data;
+    const validatedMessages = await safeValidateUIMessages({
+      messages: rawMessages,
+    });
+    if (!validatedMessages.success) {
+      return jsonError(400, "Invalid request body", {
+        fieldErrors: {
+          messages: [validatedMessages.error.message],
+        },
+      });
+    }
+    const messages = validatedMessages.data;
 
     const latestUserMessage =
       messages
@@ -47,45 +55,47 @@ export async function POST(req: Request) {
         .find((m) => m.role === "user") ??
       messages[messages.length - 1];
 
-    let recallContext = "";
+    let toolContext = "";
     if (latestUserMessage) {
       const text = latestUserMessage.parts
         .filter((p) => p.type === "text")
         .map((p) => p.text)
         .join(" ");
 
-      if (isRecallQuery(text)) {
-        try {
-          const cookieStore = await cookies();
-          const supabase = createServerSupabase(cookieStore);
-          const { data: authData } = await supabase.auth.getUser();
-          const userId = authData.user?.id;
+      try {
+        const cookieStore = await cookies();
+        const supabase = createServerSupabase(cookieStore);
+        const { data: authData } = await supabase.auth.getUser();
 
-          if (userId) {
-            const snippets = await recall.search({
-              userId,
-              query: text,
-              excludeConversationId: conversationId,
-              limit: 4,
-              client: supabase,
-            });
-            recallContext = formatRecallContext(snippets);
-          }
-        } catch (error) {
-          // Recall is best-effort — never fail the chat turn.
-          console.error("[API /api/chat] recall search failed", error);
+        const toolResult = await maybeRunTool({
+          query: text,
+          conversationId,
+          userId: authData.user?.id,
+          client: supabase,
+        });
+
+        if (toolResult?.context) {
+          toolContext = `\n\n${toolResult.context}\n`;
         }
+      } catch (error) {
+        // Tools are best-effort — never fail the chat turn.
+        console.error("[API /api/chat] tool failed", error);
       }
     }
 
-    const systemPrompt = recallContext
-      ? `${SYSTEM_PROMPT}${recallContext}`
+    const systemPrompt = toolContext
+      ? `${SYSTEM_PROMPT}${toolContext}`
       : SYSTEM_PROMPT;
 
     const result = streamText({
       model: openrouter(resolveModel(model)),
       system: systemPrompt,
       messages: await convertToModelMessages(messages),
+      providerOptions: {
+        openrouter: {
+          plugins: [{ id: "web" }],
+        },
+      },
     });
 
     return createUIMessageStreamResponse({

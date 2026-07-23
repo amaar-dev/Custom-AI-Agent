@@ -3,6 +3,7 @@
 import type { Message as MessageModel } from "@/types/message";
 import { EMPTY_STATE_TEXT } from "@/lib/constants";
 import { useAutoScroll } from "@/hooks/useAutoScroll";
+import { selectTool, toolStatusLabel } from "@/lib/tools";
 import Message from "./Message";
 
 interface MessageListProps {
@@ -21,6 +22,11 @@ export default function MessageList({
   hasError,
 }: MessageListProps) {
   const scrollRef = useAutoScroll<HTMLDivElement>([messages]);
+
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const thinkingLabel = showThinking
+    ? toolStatusLabel(lastUser ? selectTool(lastUser.content) : null)
+    : "Thinking...";
 
   return (
     <div
@@ -46,7 +52,7 @@ export default function MessageList({
         <div className="flex flex-col items-start">
           <div className="max-w-[80%] rounded-2xl px-4 py-2 bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100">
             <span className="text-xs text-zinc-500 dark:text-zinc-400 animate-pulse">
-              Thinking...
+              {thinkingLabel}
             </span>
           </div>
         </div>
