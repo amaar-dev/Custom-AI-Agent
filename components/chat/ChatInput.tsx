@@ -4,6 +4,8 @@ import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "@/lib/utils";
 import { INPUT_PLACEHOLDER } from "@/lib/constants";
+import { TOOL_DEFINITIONS } from "@/lib/tools";
+import type { ToolId } from "@/lib/tools";
 import ModelSelector from "./ModelSelector";
 
 /* -------------------------------------------------------------------------- */
@@ -86,6 +88,10 @@ interface ChatInputProps {
   model: string;
   /** Called when the user selects a different model. */
   onModelChange: (modelId: string) => void;
+  /** Tool IDs enabled for the next submitted request only. */
+  enabledTools: ToolId[];
+  /** Updates the request-scoped tool selection. */
+  onEnabledToolsChange: (tools: ToolId[]) => void;
 }
 
 /**
@@ -108,6 +114,8 @@ export default function ChatInput({
   disabled,
   model,
   onModelChange,
+  enabledTools,
+  onEnabledToolsChange,
 }: ChatInputProps) {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
@@ -125,6 +133,15 @@ export default function ChatInput({
   function handleSubmit() {
     if (disabled || !hasValue) return;
     onSubmit();
+    textareaRef.current?.focus();
+  }
+
+  function toggleTool(tool: ToolId) {
+    onEnabledToolsChange(
+      enabledTools.includes(tool)
+        ? enabledTools.filter((id) => id !== tool)
+        : [...enabledTools, tool],
+    );
   }
 
   // Enter submits; Shift+Enter inserts a newline.
@@ -173,10 +190,29 @@ export default function ChatInput({
                 disabled={disabled}
               />
 
-              {/*
-                Placeholder slot (left): attach-image (Plus) button and the
-                tool picker (Popover) go here when re-added.
-              */}
+              <div className="flex flex-wrap items-center gap-1" aria-label="Tools">
+                {TOOL_DEFINITIONS.map((tool) => {
+                  const enabled = enabledTools.includes(tool.id);
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() => toggleTool(tool.id)}
+                      disabled={disabled || tool.availability !== "available"}
+                      aria-pressed={enabled}
+                      title={tool.description}
+                      className={cn(
+                        "rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+                        enabled
+                          ? "border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-500"
+                          : "border-black/10 bg-white text-foreground hover:bg-accent dark:border-white/10 dark:bg-[#303030] dark:text-white dark:hover:bg-[#3a3a3a]",
+                      )}
+                    >
+                      {tool.label}
+                    </button>
+                  );
+                })}
+              </div>
 
               {/* Right-aligned actions */}
               <div className="ml-auto flex items-center gap-2">

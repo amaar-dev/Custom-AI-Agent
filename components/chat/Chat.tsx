@@ -7,6 +7,7 @@ import MessageList from "./MessageList";
 import ChatInput from "./ChatInput";
 import { DEFAULT_MODEL } from "@/lib/constants";
 import { resolveEnabledTools } from "@/lib/tools";
+import type { ToolId } from "@/lib/tools";
 
 const ChevronDownIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -47,14 +48,12 @@ export default function Chat() {
     currentConversationId,
     setConversationMessages,
     setConversationModel,
-    globalToolSettings,
   } = useConversationsContext();
 
   const activeModel = currentConversation?.model ?? DEFAULT_MODEL;
-  const enabledTools = resolveEnabledTools({
-    globalSettings: globalToolSettings,
-    conversationOverride: currentConversation?.toolSettings,
-  });
+  const [enabledTools, setEnabledTools] = useState<ToolId[]>(() =>
+    resolveEnabledTools(),
+  );
 
   const {
     input,
@@ -90,6 +89,12 @@ export default function Chat() {
     });
   }, []);
 
+  function submitWithSelectedTools() {
+    submit();
+    // Tool choices are request-scoped; reset the composer for the next turn.
+    setEnabledTools(resolveEnabledTools());
+  }
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -105,9 +110,11 @@ export default function Chat() {
         <ChatInput
           value={input}
           onChange={setInput}
-          onSubmit={submit}
+          onSubmit={submitWithSelectedTools}
           disabled={isBusy}
           model={activeModel}
+          enabledTools={enabledTools}
+          onEnabledToolsChange={setEnabledTools}
           onModelChange={(model) =>
             setConversationModel(currentConversationId ?? "", model)
           }
@@ -147,9 +154,11 @@ export default function Chat() {
       <ChatInput
         value={input}
         onChange={setInput}
-        onSubmit={submit}
+        onSubmit={submitWithSelectedTools}
         disabled={isBusy}
         model={currentConversation.model}
+        enabledTools={enabledTools}
+        onEnabledToolsChange={setEnabledTools}
         onModelChange={(model) =>
           setConversationModel(currentConversation.id, model)
         }
