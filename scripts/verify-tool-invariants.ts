@@ -104,12 +104,12 @@ async function run() {
   assert.equal(
     isToolEnabled("web_search", webEnabledSnapshot),
     true,
-    "enabled web_search should resolve into the requested provider plugin capability",
+    "enabled web_search should resolve into the requested server-side capability",
   );
   assert.equal(
     isToolEnabled("web_search", webDisabledSnapshot),
     false,
-    "disabled web_search should omit the provider plugin capability",
+    "disabled web_search should omit the server-side capability",
   );
 
   const registryEntries = Object.values(TOOL_REGISTRY);
@@ -119,7 +119,7 @@ async function run() {
   );
 
   console.log(
-    "Integration checks passed: inheritance, precedence, server authority, and OpenRouter plugin behavior verified.",
+    "Integration checks passed: inheritance, precedence, and server-side web-search authority verified.",
   );
 }
 

@@ -9,12 +9,12 @@ export const TOOL_REGISTRY = {
   web_search: {
     id: "web_search",
     label: "Web Search",
-    description: "Search the web using OpenRouter's native web plugin.",
-    executionType: "provider-plugin",
+    description: "Search the web with Tavily before the model responds.",
+    executionType: "local-preprocessor",
     availability: "available",
     defaultEnabled: true,
     category: "research",
-    provider: "openrouter",
+    provider: "application",
   },
   calculator: {
     id: "calculator",
@@ -51,7 +51,7 @@ export const TOOL_REGISTRY = {
 export const TOOL_DEFINITIONS = Object.values(TOOL_REGISTRY);
 
 export const TOOL_LABELS: Record<ToolId, string> = {
-  web_search: "🌐 Searching Web...",
+  web_search: "🌐 Searching the web...",
   calculator: "🧮 Calculating...",
   datetime: "🕒 Getting Date & Time...",
   recall: "💬 Searching Conversations...",

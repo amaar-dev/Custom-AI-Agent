@@ -63,6 +63,7 @@ export default function Chat() {
     resend,
     hasError,
     showThinking,
+    activeTool,
     retry,
   } = useChatState({
     conversationId: currentConversation?.id ?? "",
@@ -111,7 +112,7 @@ export default function Chat() {
           value={input}
           onChange={setInput}
           onSubmit={submitWithSelectedTools}
-          disabled={isBusy}
+          sendDisabled={isBusy}
           model={activeModel}
           enabledTools={enabledTools}
           onEnabledToolsChange={setEnabledTools}
@@ -133,6 +134,7 @@ export default function Chat() {
         messages={currentConversation.messages}
         onResend={resend}
         showThinking={showThinking}
+        activeTool={activeTool}
         retry={retry}
         hasError={hasError}
       />
@@ -155,7 +157,7 @@ export default function Chat() {
         value={input}
         onChange={setInput}
         onSubmit={submitWithSelectedTools}
-        disabled={isBusy}
+        sendDisabled={isBusy}
         model={currentConversation.model}
         enabledTools={enabledTools}
         onEnabledToolsChange={setEnabledTools}

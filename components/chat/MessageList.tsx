@@ -3,13 +3,15 @@
 import type { Message as MessageModel } from "@/types/message";
 import { EMPTY_STATE_TEXT } from "@/lib/constants";
 import { useAutoScroll } from "@/hooks/useAutoScroll";
-import { selectTool, toolStatusLabel } from "@/lib/tools";
+import { toolStatusLabel } from "@/lib/tools";
+import type { ToolId } from "@/lib/tools";
 import Message from "./Message";
 
 interface MessageListProps {
   messages: MessageModel[];
   onResend: (content: string) => void;
   showThinking?: boolean;
+  activeTool?: ToolId | null;
   retry?: () => void;
   hasError?: boolean;
 }
@@ -18,14 +20,14 @@ export default function MessageList({
   messages,
   onResend,
   showThinking,
+  activeTool,
   retry,
   hasError,
 }: MessageListProps) {
   const scrollRef = useAutoScroll<HTMLDivElement>([messages]);
 
-  const lastUser = [...messages].reverse().find((m) => m.role === "user");
   const thinkingLabel = showThinking
-    ? toolStatusLabel(lastUser ? selectTool(lastUser.content) : null)
+    ? toolStatusLabel(activeTool)
     : "Thinking...";
 
   return (

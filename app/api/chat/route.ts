@@ -11,10 +11,9 @@ import { DEFAULT_MODEL, SYSTEM_PROMPT } from "@/lib/constants";
 import { jsonError } from "@/lib/errors";
 import { chatRequestBodySchema } from "@/lib/validation";
 import { checkRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { maybeRunTool } from "@/lib/tools";
+import { maybeRunTool } from "@/lib/tools/server";
 import {
   DEFAULT_ENABLED_TOOL_IDS,
-  isToolEnabled,
   validateRequestedEnabledTools,
 } from "@/lib/tools/settings";
 import { createClient as createServerSupabase } from "@/lib/supabase/server";
@@ -122,13 +121,6 @@ export async function POST(req: Request) {
       model: openrouter(resolveModel(model)),
       system: systemPrompt,
       messages: await convertToModelMessages(messages),
-      providerOptions: isToolEnabled("web_search", enabledTools)
-        ? {
-            openrouter: {
-              plugins: [{ id: "web" }],
-            },
-          }
-        : undefined,
     });
 
     return createUIMessageStreamResponse({

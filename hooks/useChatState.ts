@@ -5,6 +5,8 @@ import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { CHAT_API_ROUTE } from "@/lib/constants";
 import { getMessageText, messageToUI } from "@/lib/utils";
+import { selectTool } from "@/lib/tools";
+import { isToolEnabled } from "@/lib/tools/settings";
 import type { ToolId } from "@/lib/tools";
 import type { ChatMessage, Message } from "@/types/message";
 
@@ -24,6 +26,7 @@ export interface UseChatStateReturn {
   isBusy: boolean;
   hasError: boolean;
   showThinking: boolean;
+  activeTool: ToolId | null;
   submit: () => void;
   resend: (content: string) => void;
   retry: () => void;
@@ -39,6 +42,7 @@ export function useChatState({
   onMessagesChange,
 }: UseChatStateOptions): UseChatStateReturn {
   const [input, setInput] = useState("");
+  const [activeTool, setActiveTool] = useState<ToolId | null>(null);
   const {
     messages,
     sendMessage,
@@ -180,18 +184,27 @@ export function useChatState({
     !streamOriginIdRef.current || streamOriginIdRef.current === conversationId;
 
   const hasError = status === "error" && viewingStreamOrigin;
+  const latestMessage = messages[messages.length - 1] as ChatMessage | undefined;
+  const assistantHasStartedResponding =
+    latestMessage?.role === "assistant" &&
+    getMessageText(latestMessage).trim().length > 0;
   const showThinking =
     viewingStreamOrigin &&
     streaming &&
-    messages.length > 0 &&
-    messages[messages.length - 1].role === "user";
+    !assistantHasStartedResponding;
 
   // Block send while any stream is active (single shared useChat engine).
   const isBusy = streaming;
 
+  function selectEnabledTool(text: string): ToolId | null {
+    const tool = selectTool(text, enabledTools);
+    return tool && isToolEnabled(tool, enabledTools) ? tool : null;
+  }
+
   function submit() {
     const text = input.trim();
     if (!text || streaming) return;
+    setActiveTool(selectEnabledTool(text));
     streamOriginIdRef.current = conversationId;
     loadedIdRef.current = conversationId;
     sendMessage({ text }, { body: { model, conversationId, enabledTools } });
@@ -201,6 +214,7 @@ export function useChatState({
   function resend(content: string) {
     const text = content.trim();
     if (!text || streaming) return;
+    setActiveTool(selectEnabledTool(text));
     streamOriginIdRef.current = conversationId;
     loadedIdRef.current = conversationId;
     sendMessage({ text }, { body: { model, conversationId, enabledTools } });
@@ -222,6 +236,7 @@ export function useChatState({
     isBusy,
     hasError,
     showThinking,
+    activeTool,
     submit,
     resend,
     retry,

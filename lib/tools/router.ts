@@ -11,11 +11,18 @@ const HAS_MATH_EXPR =
 const DATETIME_RE =
   /\b((what|what'?s|tell me|give me).{0,24}(date|time|day|today|now|current (date|time))|(current|today'?s|local)\s+(date|time)|what day is it|what time is it)\b/i;
 
+/** Prompts that explicitly ask for web research or need up-to-date facts. */
+const WEB_SEARCH_RE =
+  /\b(?:search(?:\s+(?:the\s+)?web|\s+for)?|(?:do\s+)?(?:a\s+)?quick\s+search|web\s+search|look\s+(?:for|up)|look\s+(?:this|it)\s+up|find\s+(?:online|on\s+the\s+web)|browse|google|latest|current(?:ly)?|today'?s|recent|news|breaking|up[- ]to[- ]date|live|price|prices|weather|score|scores|schedule|stock|stocks|exchange\s+rate)\b/i;
+
 /**
- * Pick at most one tool. Order is intentional: cheap/local tools first,
- * then recall. Returns null → answer normally.
+ * Tool selector: pick at most one tool. Order is intentional: cheap/local tools first,
+ * then recall, then web research. Returns null → answer normally.
  */
-export function selectTool(query: string): ToolId | null {
+export function selectTool(
+  query: string,
+  enabledTools: readonly ToolId[] = [],
+): ToolId | null {
   const text = query.trim();
   if (!text) return null;
 
@@ -36,6 +43,12 @@ export function selectTool(query: string): ToolId | null {
 
   if (isRecallQuery(text)) {
     return "recall";
+  }
+
+  // Web Search is an explicit per-turn capability: when enabled, use it for
+  // any remaining prompt rather than falling back to the model's training data.
+  if (WEB_SEARCH_RE.test(text) || enabledTools.includes("web_search")) {
+    return "web_search";
   }
 
   return null;

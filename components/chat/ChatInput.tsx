@@ -82,8 +82,8 @@ interface ChatInputProps {
   onChange: (value: string) => void;
   /** Called when the user submits (Enter without Shift, or the send button). */
   onSubmit: () => void;
-  /** Whether the input is disabled (e.g. while a response is streaming). */
-  disabled: boolean;
+  /** Whether sending is disabled (e.g. while a response is streaming). */
+  sendDisabled: boolean;
   /** Currently selected model id (rendered in the bottom-left action row). */
   model: string;
   /** Called when the user selects a different model. */
@@ -111,7 +111,7 @@ export default function ChatInput({
   value,
   onChange,
   onSubmit,
-  disabled,
+  sendDisabled,
   model,
   onModelChange,
   enabledTools,
@@ -131,9 +131,10 @@ export default function ChatInput({
   const hasValue = value.trim().length > 0;
 
   function handleSubmit() {
-    if (disabled || !hasValue) return;
+    if (sendDisabled || !hasValue) return;
     onSubmit();
-    textareaRef.current?.focus();
+    // Allow React to apply the submit state update before restoring focus.
+    requestAnimationFrame(() => textareaRef.current?.focus());
   }
 
   function toggleTool(tool: ToolId) {
@@ -175,7 +176,6 @@ export default function ChatInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          disabled={disabled}
           placeholder={INPUT_PLACEHOLDER}
           className="custom-scrollbar w-full resize-none border-0 bg-transparent p-3 text-foreground dark:text-white placeholder:text-muted-foreground dark:placeholder:text-gray-300 focus:ring-0 focus-visible:outline-none min-h-12"
         />
@@ -187,7 +187,6 @@ export default function ChatInput({
               <ModelSelector
                 value={model}
                 onChange={onModelChange}
-                disabled={disabled}
               />
 
               <div className="flex flex-wrap items-center gap-1" aria-label="Tools">
@@ -198,7 +197,7 @@ export default function ChatInput({
                       key={tool.id}
                       type="button"
                       onClick={() => toggleTool(tool.id)}
-                      disabled={disabled || tool.availability !== "available"}
+                      disabled={tool.availability !== "available"}
                       aria-pressed={enabled}
                       title={tool.description}
                       className={cn(
@@ -225,7 +224,7 @@ export default function ChatInput({
                   <TooltipTrigger asChild>
                     <button
                       type="submit"
-                      disabled={disabled || !hasValue}
+                      disabled={sendDisabled || !hasValue}
                       className="flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none bg-black text-white hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/80 disabled:bg-black/40 dark:disabled:bg-[#515151]"
                     >
                       <SendIcon className="h-6 w-6 text-bold" />
